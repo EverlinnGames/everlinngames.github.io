@@ -1,7 +1,7 @@
 // Clips play only while on screen, and not at all for people who ask for less motion until they press Play.
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.querySelectorAll('.win video').forEach(v => {
-  const b = v.parentElement.querySelector('.pause'), name = b.getAttribute('aria-label').replace('Pause ', '');
+  const b = v.closest('.win').querySelector('.pause'), name = b.getAttribute('aria-label').replace('Pause ', '');
   let held = calm;
   const say = () => { b.textContent = held ? 'Play' : 'Pause'; b.setAttribute('aria-label', (held ? 'Play ' : 'Pause ') + name); };
   let seen = false;
@@ -36,3 +36,16 @@ if (location.protocol === 'file:') document.querySelectorAll('a[href]').forEach(
   const [p, h] = a.getAttribute('href').split('#');
   if (p.endsWith('/') && !p.includes(':')) a.href = p + 'index.html' + (h ? '#' + h : '');
 });
+
+// The toolbar on the game's page lights the key of the window you are looking at.
+const keys = new Map([...document.querySelectorAll('.dock a')].map(a => [document.getElementById(a.hash.slice(1)), a]));
+if (keys.size) {
+  let asked = null;   // the key last pressed wins when two windows side by side are equally in view
+  const mark = () => {
+    let best = null, most = 0;
+    keys.forEach((_, w) => { const r = w.getBoundingClientRect(), n = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0); if (n > most + 4 || (w === asked && n > most - 4 && n > 0)) { most = n; best = w; } });
+    keys.forEach((a, w) => w === best ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  };
+  keys.forEach((a, w) => a.addEventListener('click', () => { asked = w; mark(); }));
+  addEventListener('scroll', mark, { passive: true }); addEventListener('resize', mark); mark();
+}
